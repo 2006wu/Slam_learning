@@ -82,6 +82,7 @@ cd docker
 docker compose up --build -d
 docker compose exec turtlebot-develop bash
 
+export TURTLEBOT3_MODEL=burger
 ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py
 ```
 
@@ -229,13 +230,14 @@ callback 只做 timestamp validation 與 enqueue。前端順序處理 scan；後
 
 ## 第一輪實作 checklist
 
-- [ ] 建立 `my_slam` package 與 core/ROS adapter 邊界
+- [x] 建立 `my_slam` package 與 core/ROS adapter 邊界
 - [ ] 錄製一圈 `turtlebot3_world` bag，另外保存 ground truth 評估資料
 - [ ] 完成 `SE(2)` 與 finite-difference tests
 - [ ] 完成 scan conversion、extrinsic 與 timestamp tests
-- [ ] 完成 log-odds grid 和 ray tracing tests
-- [ ] 先發布純 odometry map，保存 baseline 指標
-- [ ] 實作 correlative matcher 和 synthetic tests
+- [x] 完成 log-odds grid、ray tracing、scan insertion 與 synthetic room tests
+- [x] 發布純 odometry map，保存第一次 TurtleBot3 baseline 指標
+- [x] 實作 correlative matcher、synthetic tests 與 TurtleBot3 shadow mode
+- [x] 加入 odometry prediction、matcher fallback、SLAM pose state 與 `map -> odom`
 - [ ] 加入 continuous matcher 與 Jacobian tests
 - [ ] 加入 keyframe/submap
 - [ ] 加入 loop detection、pose graph 與 map rebuild

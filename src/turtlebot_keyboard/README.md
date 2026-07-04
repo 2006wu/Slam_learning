@@ -12,6 +12,20 @@ source install/setup.bash
 ros2 run turtlebot_keyboard keyboard_controller
 ```
 
+固定軌跡版本：
+
+```bash
+ros2 run turtlebot_keyboard scripted_controller
+```
+
+如果配合 workspace 根目錄的 tmux 腳本：
+
+```bash
+./turtle enter
+./start_turtle_tmux manual
+./start_turtle_tmux scripted
+```
+
 Controls:
 
 - `W` / `S`: move forward / backward at `0.01 m/s`
@@ -20,3 +34,23 @@ Controls:
 - `Ctrl-C`: stop and exit
 
 The command continues until another movement or stop key is pressed.
+
+## Scripted Controller
+
+`scripted_controller` 會發布固定的 `cmd_vel` 軌跡，預設是可重現的方形路徑，適合拿來比較不同 SLAM 參數或版本。
+
+預設參數：
+
+- `start_delay_sec=2.0`
+- `repeat=false`
+- `shutdown_on_complete=true`
+
+常用範例：
+
+```bash
+ros2 run turtlebot_keyboard scripted_controller
+```
+
+```bash
+ros2 run turtlebot_keyboard scripted_controller --ros-args -p repeat:=true
+```

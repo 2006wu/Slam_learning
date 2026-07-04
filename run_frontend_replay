@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+WORKSPACE_DIR="${WORKSPACE_DIR:-/home/user/TurtleBot}"
+BAG_PATH="${1:-}"
+RUN_LABEL="${2:-replay}"
+PLAY_RATE="${PLAY_RATE:-1.0}"
+
+usage() {
+  cat <<'EOF'
+Usage:
+  ./run_frontend_replay <bag_path> [run_label]
+
+Example:
+  ./run_frontend_replay bags/turtlebot3_world scripted_baseline
+EOF
+}
+
+if [[ -z "${BAG_PATH}" ]]; then
+  usage >&2
+  exit 1
+fi
+
+if [[ ! -e "${BAG_PATH}" ]]; then
+  echo "Bag path not found: ${BAG_PATH}" >&2
+  exit 1
+fi
+
+cd "${WORKSPACE_DIR}"
+source /opt/ros/jazzy/setup.bash
+source install/setup.bash
+
+RUN_TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
+OUTPUT_DIR="${WORKSPACE_DIR}/logs/replay/${RUN_TIMESTAMP}_${RUN_LABEL}"
+CSV_PATH="${OUTPUT_DIR}/frontend_debug.csv"
+SLAM_LOG="${OUTPUT_DIR}/slam.log"
+MONITOR_LOG="${OUTPUT_DIR}/monitor.log"
+BAG_LOG="${OUTPUT_DIR}/bag_play.log"
+METADATA_PATH="${OUTPUT_DIR}/run_metadata.txt"
+
+mkdir -p "${OUTPUT_DIR}"
+
+SLAM_PID=""
+MONITOR_PID=""
+
+cleanup() {
+  local exit_code="$1"
+  if [[ -n "${MONITOR_PID}" ]] && kill -0 "${MONITOR_PID}" 2>/dev/null; then
+    kill "${MONITOR_PID}" 2>/dev/null || true
+    wait "${MONITOR_PID}" 2>/dev/null || true
+  fi
+  if [[ -n "${SLAM_PID}" ]] && kill -0 "${SLAM_PID}" 2>/dev/null; then
+    kill "${SLAM_PID}" 2>/dev/null || true
+    wait "${SLAM_PID}" 2>/dev/null || true
+  fi
+  return "${exit_code}"
+}
+
+trap 'cleanup $?' EXIT
+
+{
+  echo "timestamp=${RUN_TIMESTAMP}"
+  echo "run_label=${RUN_LABEL}"
+  echo "bag_path=${BAG_PATH}"
+  echo "play_rate=${PLAY_RATE}"
+  echo "output_dir=${OUTPUT_DIR}"
+} > "${METADATA_PATH}"
+
+echo "Starting my_slam..."
+ros2 launch my_slam my_slam_launch.py > "${SLAM_LOG}" 2>&1 &
+SLAM_PID=$!
+
+echo "Starting frontend_debug_monitor..."
+ros2 run my_slam frontend_debug_monitor.py --ros-args \
+  -p save_csv:=true \
+  -p output_path:="${CSV_PATH}" > "${MONITOR_LOG}" 2>&1 &
+MONITOR_PID=$!
+
+sleep 3
+
+echo "Playing bag: ${BAG_PATH}"
+ros2 bag play "${BAG_PATH}" --clock --rate "${PLAY_RATE}" > "${BAG_LOG}" 2>&1
+
+sleep 2
+
+echo "Replay finished."
+echo "Artifacts:"
+echo "  output_dir: ${OUTPUT_DIR}"
+echo "  csv:        ${CSV_PATH}"
+echo "  slam_log:   ${SLAM_LOG}"
+echo "  monitor:    ${MONITOR_LOG}"
+echo "  bag_play:   ${BAG_LOG}"

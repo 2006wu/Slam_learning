@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+CONTAINER_NAME="${CONTAINER_NAME:-turtlebot-develop}"
+
+usage() {
+  cat <<'EOF'
+Usage:
+  ./turtle enter
+EOF
+}
+
+if [[ $# -ne 1 ]]; then
+  usage >&2
+  exit 1
+fi
+
+case "$1" in
+  enter)
+    exec docker exec -it "${CONTAINER_NAME}" bash
+    ;;
+  *)
+    usage >&2
+    exit 1
+    ;;
+esac

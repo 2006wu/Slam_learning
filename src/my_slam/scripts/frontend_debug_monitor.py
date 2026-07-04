@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 
 from my_slam.msg import FrontendDebug
@@ -19,6 +20,8 @@ class FrontendDebugMonitor(Node):
         self._accepted_count = 0
         self._rejected_count = 0
         self._matcher_run_count = 0
+        self._keyframe_created_count = 0
+        self._latest_keyframe_count = 0
         self._translation_correction_sum = 0.0
         self._angular_correction_sum = 0.0
         self._score_sum = 0.0
@@ -44,6 +47,10 @@ class FrontendDebugMonitor(Node):
         self._message_count += 1
         self._translation_correction_sum += message.correction_translation
         self._angular_correction_sum += message.correction_theta
+        self._latest_keyframe_count = message.keyframe_count
+
+        if message.keyframe_created:
+            self._keyframe_created_count += 1
 
         if message.matcher_ran:
             self._matcher_run_count += 1
@@ -76,9 +83,12 @@ class FrontendDebugMonitor(Node):
                 'acceptance_rate': message.acceptance_rate,
                 'average_translation_correction': message.average_translation_correction,
                 'average_angular_correction': message.average_angular_correction,
+                'keyframe_created': int(message.keyframe_created),
+                'keyframe_count': message.keyframe_count,
                 'rejected_matches': message.rejected_matches,
                 'tf_skips': message.tf_skips,
                 'invalid_skips': message.invalid_skips,
+                'latest_tf_fallbacks': message.latest_tf_fallbacks,
             })
             self._csv_file.flush()
 
@@ -100,7 +110,7 @@ class FrontendDebugMonitor(Node):
         self.get_logger().info(
             'messages=%d matcher_runs=%d accepted=%d rejected=%d '
             'acceptance_rate=%.1f%% avg_score=%.3f avg_translation=%.3fm '
-            'avg_theta=%.2fdeg' % (
+            'avg_theta=%.2fdeg keyframes=%d latest_keyframe_count=%d' % (
                 self._message_count,
                 self._matcher_run_count,
                 self._accepted_count,
@@ -109,6 +119,8 @@ class FrontendDebugMonitor(Node):
                 average_score,
                 average_translation,
                 average_theta_deg,
+                self._keyframe_created_count,
+                self._latest_keyframe_count,
             )
         )
 
@@ -139,9 +151,12 @@ class FrontendDebugMonitor(Node):
                 'acceptance_rate',
                 'average_translation_correction',
                 'average_angular_correction',
+                'keyframe_created',
+                'keyframe_count',
                 'rejected_matches',
                 'tf_skips',
                 'invalid_skips',
+                'latest_tf_fallbacks',
             ],
         )
         self._csv_writer.writeheader()
@@ -159,6 +174,8 @@ def main() -> None:
     node = FrontendDebugMonitor()
     try:
         rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
     finally:
         node.close()
         node.destroy_node()

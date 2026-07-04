@@ -10,6 +10,7 @@
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/laser_scan.hpp>
 #include <tf2/exceptions.hpp>
+#include <tf2/time.hpp>
 #include <tf2_ros/buffer.hpp>
 #include <tf2_ros/transform_broadcaster.hpp>
 #include <tf2_ros/transform_listener.hpp>
@@ -50,6 +51,13 @@ geometry_msgs::msg::Quaternion quaternionFromYaw(double yaw)
   quaternion.z = std::sin(0.5 * yaw);
   quaternion.w = std::cos(0.5 * yaw);
   return quaternion;
+}
+
+bool isPastExtrapolation(const tf2::TransformException & error)
+{
+  const std::string message = error.what();
+  return message.find("extrapolation into the past") != std::string::npos ||
+         message.find("TF_OLD_DATA") != std::string::npos;
 }
 
 }  // namespace
@@ -96,7 +104,9 @@ public:
         static_cast<std::size_t>(checkedPositiveInt(
           declare_parameter<std::int64_t>("matcher.bootstrap_scans", 10),
           "matcher.bootstrap_scans")),
-        declare_parameter<bool>("matcher.apply_corrections", true)});
+        declare_parameter<bool>("matcher.apply_corrections", true),
+        declare_parameter<double>("frontend.keyframe_translation_threshold", 0.50),
+        declare_parameter<double>("frontend.keyframe_rotation_threshold", 0.35)});
 
     map_publisher_ = create_publisher<nav_msgs::msg::OccupancyGrid>(
       map_topic_, rclcpp::QoS(1).reliable().transient_local());
@@ -128,19 +138,50 @@ public:
   }
 
 private:
-  void handleScan(const sensor_msgs::msg::LaserScan & message)
+  bool lookupOdomFromLaser(
+    const sensor_msgs::msg::LaserScan & message,
+    geometry_msgs::msg::TransformStamped & odom_from_laser_message)
   {
-    geometry_msgs::msg::TransformStamped odom_from_laser_message;
     try {
       odom_from_laser_message = tf_buffer_.lookupTransform(
         odom_frame_, message.header.frame_id, message.header.stamp,
         rclcpp::Duration::from_seconds(0.1));
+      return true;
     } catch (const tf2::TransformException & error) {
+      if (isPastExtrapolation(error)) {
+        try {
+          odom_from_laser_message = tf_buffer_.lookupTransform(
+            odom_frame_, message.header.frame_id, tf2::TimePointZero);
+          ++latest_tf_fallback_count_;
+          RCLCPP_WARN_THROTTLE(
+            get_logger(), *get_clock(), 2000,
+            "Using latest TF for %s -> %s after timestamped lookup failed: %s",
+            message.header.frame_id.c_str(), odom_frame_.c_str(), error.what());
+          return true;
+        } catch (const tf2::TransformException & fallback_error) {
+          ++tf_skip_count_;
+          RCLCPP_WARN_THROTTLE(
+            get_logger(), *get_clock(), 2000,
+            "Skipping scan: cannot transform %s to %s (exact and latest failed): %s / %s",
+            message.header.frame_id.c_str(), odom_frame_.c_str(),
+            error.what(), fallback_error.what());
+          return false;
+        }
+      }
+
       ++tf_skip_count_;
       RCLCPP_WARN_THROTTLE(
         get_logger(), *get_clock(), 2000,
         "Skipping scan: cannot transform %s to %s: %s",
         message.header.frame_id.c_str(), odom_frame_.c_str(), error.what());
+      return false;
+    }
+  }
+
+  void handleScan(const sensor_msgs::msg::LaserScan & message)
+  {
+    geometry_msgs::msg::TransformStamped odom_from_laser_message;
+    if (!lookupOdomFromLaser(message, odom_from_laser_message)) {
       return;
     }
 
@@ -155,7 +196,7 @@ private:
 
     FrontendResult result{
       odom_from_laser, odom_from_laser,
-      {odom_from_laser, 0.0, 0U, 0U, false}, false, false};
+      {odom_from_laser, 0.0, 0U, 0U, false}, false, false, false};
     try {
       result = frontend_->process(scan, odom_from_laser);
     } catch (const std::exception & error) {
@@ -181,7 +222,9 @@ private:
       RCLCPP_INFO_THROTTLE(
         get_logger(), *get_clock(), 2000,
         "Frontend: %s score=%.3f support=%zu correction=(%.3f, %.3f, %.3f) "
-        "acceptance_rate=%.1f%% avg_correction=%.3f skips(tf=%zu invalid=%zu)",
+        "acceptance_rate=%.1f%% avg_correction=%.3f keyframes=%zu latest=%s "
+        "skips(tf=%zu invalid=%zu) "
+        "latest_tf_fallbacks=%zu",
         result.used_match ? "MATCH" : "PREDICT",
         result.match.score, result.match.valid_points,
         result.selected_pose.x() - result.predicted_pose.x(),
@@ -191,7 +234,9 @@ private:
         static_cast<double>(accepted_match_count_) / static_cast<double>(matcherRunCount()),
         processed_scan_count_ == 0U ? 0.0 : accumulated_translation_correction_ /
         static_cast<double>(processed_scan_count_),
-        tf_skip_count_, invalid_scan_skip_count_);
+        frontend_->keyframeCount(),
+        result.keyframe_created ? "NEW" : "HOLD",
+        tf_skip_count_, invalid_scan_skip_count_, latest_tf_fallback_count_);
     }
   }
 
@@ -252,9 +297,12 @@ private:
       accumulated_translation_correction_ / static_cast<double>(processed_scan_count_);
     message.average_angular_correction = processed_scan_count_ == 0U ? 0.0 :
       accumulated_angular_correction_ / static_cast<double>(processed_scan_count_);
+    message.keyframe_created = result.keyframe_created;
+    message.keyframe_count = static_cast<std::uint32_t>(frontend_->keyframeCount());
     message.rejected_matches = static_cast<std::uint32_t>(rejected_match_count_);
     message.tf_skips = static_cast<std::uint32_t>(tf_skip_count_);
     message.invalid_skips = static_cast<std::uint32_t>(invalid_scan_skip_count_);
+    message.latest_tf_fallbacks = static_cast<std::uint32_t>(latest_tf_fallback_count_);
     frontend_debug_publisher_->publish(message);
   }
 
@@ -339,6 +387,7 @@ private:
   std::size_t accepted_match_count_{0U};
   std::size_t rejected_match_count_{0U};
   std::size_t tf_skip_count_{0U};
+  std::size_t latest_tf_fallback_count_{0U};
   std::size_t invalid_scan_skip_count_{0U};
   double accumulated_translation_correction_{0.0};
   double accumulated_angular_correction_{0.0};

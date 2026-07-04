@@ -34,6 +34,7 @@ source install/setup.bash
 RUN_TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
 OUTPUT_DIR="${WORKSPACE_DIR}/logs/replay/${RUN_TIMESTAMP}_${RUN_LABEL}"
 CSV_PATH="${OUTPUT_DIR}/frontend_debug.csv"
+REPORT_PATH="${OUTPUT_DIR}/report.txt"
 SLAM_LOG="${OUTPUT_DIR}/slam.log"
 MONITOR_LOG="${OUTPUT_DIR}/monitor.log"
 BAG_LOG="${OUTPUT_DIR}/bag_play.log"
@@ -84,10 +85,19 @@ ros2 bag play "${BAG_PATH}" --clock --rate "${PLAY_RATE}" > "${BAG_LOG}" 2>&1
 
 sleep 2
 
+if [[ ! -f "${CSV_PATH}" ]]; then
+  echo "Replay finished, but CSV was not generated: ${CSV_PATH}" >&2
+  exit 1
+fi
+
+echo "Generating report..."
+python3 src/my_slam/scripts/frontend_debug_report.py "${CSV_PATH}" | tee "${REPORT_PATH}"
+
 echo "Replay finished."
 echo "Artifacts:"
 echo "  output_dir: ${OUTPUT_DIR}"
 echo "  csv:        ${CSV_PATH}"
+echo "  report:     ${REPORT_PATH}"
 echo "  slam_log:   ${SLAM_LOG}"
 echo "  monitor:    ${MONITOR_LOG}"
 echo "  bag_play:   ${BAG_LOG}"

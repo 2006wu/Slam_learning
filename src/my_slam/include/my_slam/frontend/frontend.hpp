@@ -20,6 +20,8 @@ struct FrontendConfig
   CorrelativeMatcherConfig matcher;
   std::size_t bootstrap_scans{10U};
   bool apply_match_corrections{true};
+  double keyframe_translation_threshold{0.50};
+  double keyframe_rotation_threshold{0.35};
 };
 
 /// Observable state transition produced for every accepted input scan.
@@ -30,6 +32,7 @@ struct FrontendResult
   CorrelativeMatchResult match;
   bool matcher_ran;
   bool used_match;
+  bool keyframe_created;
 };
 
 /// Stateful 2D LiDAR frontend.
@@ -48,14 +51,19 @@ public:
 
   const OccupancyGrid & map() const;
   std::size_t processedScanCount() const;
+  std::size_t keyframeCount() const;
   std::optional<SE2> currentPose() const;
 
 private:
+  bool shouldCreateKeyframe(const SE2 & pose) const;
+
   FrontendConfig config_;
   SlamSystem mapping_system_;
   CorrelativeMatcher matcher_;
   std::optional<SE2> previous_odom_pose_;
   std::optional<SE2> current_pose_;
+  std::optional<SE2> last_keyframe_pose_;
+  std::size_t keyframe_count_{0U};
 };
 
 }  // namespace my_slam

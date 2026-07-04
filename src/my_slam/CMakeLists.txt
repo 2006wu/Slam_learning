@@ -105,7 +105,9 @@ install(
 )
 
 install(
-  PROGRAMS scripts/frontend_debug_monitor.py
+  PROGRAMS
+    scripts/frontend_debug_monitor.py
+    scripts/frontend_debug_report.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

@@ -42,8 +42,14 @@ FrontendResult Frontend::process(
   mapping_system_.addScanAtPose(scan, selected_pose);
   previous_odom_pose_ = odom_from_laser;
   current_pose_ = selected_pose;
+  const bool keyframe_created = shouldCreateKeyframe(selected_pose);
+  if (keyframe_created) {
+    last_keyframe_pose_ = selected_pose;
+    ++keyframe_count_;
+  }
 
-  return {predicted_pose, selected_pose, match, matcher_ran, used_match};
+  return {
+    predicted_pose, selected_pose, match, matcher_ran, used_match, keyframe_created};
 }
 
 const OccupancyGrid & Frontend::map() const
@@ -56,9 +62,28 @@ std::size_t Frontend::processedScanCount() const
   return mapping_system_.insertedScanCount();
 }
 
+std::size_t Frontend::keyframeCount() const
+{
+  return keyframe_count_;
+}
+
 std::optional<SE2> Frontend::currentPose() const
 {
   return current_pose_;
+}
+
+bool Frontend::shouldCreateKeyframe(const SE2 & pose) const
+{
+  if (!last_keyframe_pose_.has_value()) {
+    return true;
+  }
+
+  const Eigen::Vector2d translation_delta =
+    pose.translation() - last_keyframe_pose_->translation();
+  const double rotation_delta = std::abs(
+    SE2::normalizeAngle(pose.theta() - last_keyframe_pose_->theta()));
+  return translation_delta.norm() >= config_.keyframe_translation_threshold ||
+         rotation_delta >= config_.keyframe_rotation_threshold;
 }
 
 }  // namespace my_slam

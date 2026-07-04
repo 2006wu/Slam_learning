@@ -19,6 +19,9 @@ float64 correction_theta
 float64 acceptance_rate
 float64 average_translation_correction
 float64 average_angular_correction
+bool keyframe_created
+uint32 keyframe_count
 uint32 rejected_matches
 uint32 tf_skips
 uint32 invalid_skips
+uint32 latest_tf_fallbacks

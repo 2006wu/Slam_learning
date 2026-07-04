@@ -80,7 +80,8 @@ class ScriptedController(Node):
     def _publish_current_command(self) -> None:
         now = time.monotonic()
         if self._shutdown_requested:
-            self._publish_velocity(0.0, 0.0)
+            self._timer.cancel()
+            self.stop()
             rclpy.shutdown()
             return
 
@@ -121,14 +122,25 @@ class ScriptedController(Node):
         self._publish_velocity(current_step.linear_x, current_step.angular_z)
 
     def _publish_velocity(self, linear_x: float, angular_z: float) -> None:
+        if not self._context_is_valid():
+            return
         message = TwistStamped()
         message.header.stamp = self.get_clock().now().to_msg()
         message.twist.linear.x = linear_x
         message.twist.angular.z = angular_z
-        self._publisher.publish(message)
+        try:
+            self._publisher.publish(message)
+        except Exception:
+            if self._context_is_valid():
+                raise
 
     def stop(self) -> None:
+        if not self._context_is_valid():
+            return
         self._publish_velocity(0.0, 0.0)
+
+    def _context_is_valid(self) -> bool:
+        return self.context.ok()
 
 
 def main(args=None) -> None:

@@ -10,6 +10,10 @@ my_slam:
     map_origin_y: -10.0
     map_publish_period_sec: 1.0
 
+    frontend:
+      keyframe_translation_threshold: 0.50
+      keyframe_rotation_threshold: 0.35
+
     matcher:
       bootstrap_scans: 10
       apply_corrections: true

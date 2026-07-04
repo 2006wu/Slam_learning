@@ -31,7 +31,9 @@ my_slam::FrontendConfig frontendConfig(bool apply_corrections = true)
     {200, 200, 0.05, -5.0, -5.0},
     {0.25, 0.20, 0.05, 0.05, 0.01, 0.01, 0.60, 2U},
     1U,
-    apply_corrections};
+    apply_corrections,
+    0.50,
+    0.35};
 }
 
 void expectPoseNear(
@@ -55,11 +57,13 @@ TEST(Frontend, FirstScanInitializesMapFrameFromOdometry)
 
   EXPECT_FALSE(result.matcher_ran);
   EXPECT_FALSE(result.used_match);
+  EXPECT_TRUE(result.keyframe_created);
   expectPoseNear(result.predicted_pose, odom_pose, kTolerance);
   expectPoseNear(result.selected_pose, odom_pose, kTolerance);
   ASSERT_TRUE(frontend.currentPose().has_value());
   expectPoseNear(frontend.currentPose().value(), odom_pose, kTolerance);
   EXPECT_EQ(frontend.processedScanCount(), 1U);
+  EXPECT_EQ(frontend.keyframeCount(), 1U);
 }
 
 TEST(Frontend, AppliesOdometryDeltaInPreviousLaserFrame)
@@ -77,6 +81,7 @@ TEST(Frontend, AppliesOdometryDeltaInPreviousLaserFrame)
   EXPECT_TRUE(result.matcher_ran);
   EXPECT_FALSE(result.match.accepted);
   EXPECT_FALSE(result.used_match);
+  EXPECT_TRUE(result.keyframe_created);
   expectPoseNear(result.predicted_pose, second_odom_pose, kTolerance);
   expectPoseNear(result.selected_pose, second_odom_pose, kTolerance);
 }
@@ -93,6 +98,7 @@ TEST(Frontend, CorrectsInjectedOdometryDriftWithAcceptedMatch)
   EXPECT_TRUE(result.matcher_ran);
   EXPECT_TRUE(result.match.accepted);
   EXPECT_TRUE(result.used_match);
+  EXPECT_FALSE(result.keyframe_created);
   EXPECT_GT(result.match.score, 0.6);
   expectPoseNear(result.selected_pose, true_pose, 0.05);
   EXPECT_LT(
@@ -111,7 +117,21 @@ TEST(Frontend, ShadowModeReportsMatchWithoutApplyingIt)
 
   EXPECT_TRUE(result.match.accepted);
   EXPECT_FALSE(result.used_match);
+  EXPECT_FALSE(result.keyframe_created);
   expectPoseNear(result.selected_pose, result.predicted_pose, kTolerance);
+}
+
+TEST(Frontend, CreatesNewKeyframeAfterLargeRotation)
+{
+  my_slam::Frontend frontend(frontendConfig());
+  const my_slam::SE2 first_pose(0.0, 0.0, 0.0);
+  const my_slam::SE2 second_pose(0.0, 0.0, 0.40);
+
+  frontend.process(landmarkScan(1.0), first_pose);
+  const auto result = frontend.process(landmarkScan(2.0), second_pose);
+
+  EXPECT_TRUE(result.keyframe_created);
+  EXPECT_EQ(frontend.keyframeCount(), 2U);
 }
 
 }  // namespace

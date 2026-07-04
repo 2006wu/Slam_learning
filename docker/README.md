@@ -68,14 +68,14 @@ ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py
 
 ```bash
 ./turtle enter
-./start_turtle_tmux manual
+./test_launch.sh manual
 ```
 
 或：
 
 ```bash
 ./turtle enter
-./start_turtle_tmux scripted
+./test_launch.sh scripted
 ```
 
 這樣 Docker / container 邊界與 tmux / ROS runtime 邊界是分開的。

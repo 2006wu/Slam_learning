@@ -32,6 +32,7 @@
 build
 log
 install
+logs
 
 # Visual Studio Code files
 .vscode

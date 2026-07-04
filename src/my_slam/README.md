@@ -147,21 +147,21 @@ colcon test-result --verbose
 ```bash
 cd /Users/2006wu/Desktop/TurtleBot
 ./turtle enter
-./start_turtle_tmux
+./test_launch.sh
 ```
 
 固定軌跡模式：
 
 ```bash
 ./turtle enter
-./start_turtle_tmux scripted
+./test_launch.sh scripted
 ```
 
 手動鍵盤模式：
 
 ```bash
 ./turtle enter
-./start_turtle_tmux manual
+./test_launch.sh manual
 ```
 
 這會在 `turtlebot-develop` container 內建立一個四窗 tmux session。

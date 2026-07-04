@@ -60,13 +60,13 @@
 手動控制：
 
 ```bash
-./start_turtle_tmux manual
+./test_launch.sh manual
 ```
 
 固定軌跡：
 
 ```bash
-./start_turtle_tmux scripted
+./test_launch.sh scripted
 ```
 
 tmux 會開四個 pane：
@@ -78,7 +78,7 @@ tmux 會開四個 pane：
 
 ### 3. 自動記錄 debug 資料
 
-每次用 `start_turtle_tmux` 啟動時，系統會自動把 frontend debug 存到：
+每次用 `test_launch.sh` 啟動時，系統會自動把 frontend debug 存到：
 
 ```text
 /home/user/TurtleBot/logs/frontend_debug/<timestamp>_<mode>.csv

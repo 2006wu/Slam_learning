@@ -22,8 +22,8 @@ ros2 run turtlebot_keyboard scripted_controller
 
 ```bash
 ./turtle enter
-./start_turtle_tmux manual
-./start_turtle_tmux scripted
+./test_launch.sh manual
+./test_launch.sh scripted
 ```
 
 Controls:

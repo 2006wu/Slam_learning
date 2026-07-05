@@ -10,6 +10,7 @@ usage() {
   cat <<'EOF'
 Usage:
   ./turtle enter
+  ./turtle close
 EOF
 }
 
@@ -28,8 +29,11 @@ case "$1" in
     if ! container_running "${CONTAINER_NAME}" || ! container_running "${VNC_CONTAINER_NAME}"; then
       docker compose -f "${COMPOSE_FILE}" up -d turtlebot-vnc turtlebot-develop
     fi
-    exec docker exec -it "${CONTAINER_NAME}" bash
-    source /opt/ros/jazzy/setup.bash
+    exec docker exec -it "${CONTAINER_NAME}" bash && source /opt/ros/jazzy/setup.bash
+    ;;
+  close)
+    docker compose -f "${COMPOSE_FILE}" stop turtlebot-vnc turtlebot-develop
+    docker compose -f "${COMPOSE_FILE}" rm -f turtlebot-vnc turtlebot-develop
     ;;
   *)
     usage >&2

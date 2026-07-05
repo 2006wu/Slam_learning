@@ -46,8 +46,8 @@ EOF
   tmux set-option -t "${SESSION_NAME}" pane-border-style fg=colour240
   tmux set-option -t "${SESSION_NAME}" pane-active-border-style fg=colour45
 
-  tmux split-window -h -p 50 -t "${SESSION_NAME}:${DASHBOARD_WINDOW}.0" -c "${WORKSPACE_DIR}"
-  tmux split-window -v -p 33 -t "${SESSION_NAME}:${DASHBOARD_WINDOW}.1" -c "${WORKSPACE_DIR}"
+  tmux split-window -h -l 50% -t "${SESSION_NAME}:${DASHBOARD_WINDOW}.0" -c "${WORKSPACE_DIR}"
+  tmux split-window -v -l 33% -t "${SESSION_NAME}:${DASHBOARD_WINDOW}.1" -c "${WORKSPACE_DIR}"
 
   tmux send-keys -t "${SESSION_NAME}:${DASHBOARD_WINDOW}.0" \
     "${source_cmd} && ros2 run my_slam session_log_viewer.py --source my_slam='${log_dir}/my_slam.log' --source bag='${bag_log}' --source control='${log_dir}/control_console.log'" C-m

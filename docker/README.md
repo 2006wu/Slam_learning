@@ -60,7 +60,11 @@ ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py
 ./turtle enter
 ```
 
-它會進入 `turtlebot-develop` container。
+它會：
+
+- 確保 `turtlebot-develop` 與 `turtlebot-vnc` 已啟動
+- 進入 `turtlebot-develop` container
+- 自動載入 `source /opt/ros/jazzy/setup.bash`
 
 ## 與 tmux 腳本配合
 
@@ -80,6 +84,12 @@ ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py
 
 這樣 Docker / container 邊界與 tmux / ROS runtime 邊界是分開的。
 
+如果要把兩個 container 關掉，可在專案根目錄執行：
+
+```bash
+./turtle close
+```
+
 ## 常用指令
 
 ```bash
@@ -96,6 +106,14 @@ ros2 bag record -o bags/turtlebot3_world /scan /odom /tf /tf_static /clock
 ```
 
 ## 停止環境
+
+如果是使用 `./turtle` 啟動，建議使用：
+
+```bash
+./turtle close
+```
+
+如果是直接在 `docker/` 目錄用 compose 啟動整組服務，才使用：
 
 ```bash
 docker compose down

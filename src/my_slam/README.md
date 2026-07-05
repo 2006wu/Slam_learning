@@ -189,6 +189,9 @@ cd /Users/2006wu/Desktop/TurtleBot
 ./test_launch.sh
 ```
 
+`./turtle enter` 會先確保 develop / VNC container 已啟動，並在進入 `turtlebot-develop`
+後自動載入 `/opt/ros/jazzy/setup.bash`。
+
 固定軌跡模式：
 
 ```bash
@@ -201,6 +204,12 @@ cd /Users/2006wu/Desktop/TurtleBot
 ```bash
 ./turtle enter
 ./test_launch.sh manual
+```
+
+如果要關掉這兩個 container：
+
+```bash
+./turtle close
 ```
 
 這會在 `turtlebot-develop` container 內建立一個四窗 tmux session。

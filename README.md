@@ -55,6 +55,18 @@
 ./turtle enter
 ```
 
+這會：
+
+- 確保 `turtlebot-develop` 與 `turtlebot-vnc` 已啟動
+- 進入 `turtlebot-develop` container
+- 在進去後先自動 `source /opt/ros/jazzy/setup.bash`
+
+如果要把兩個 container 關掉：
+
+```bash
+./turtle close
+```
+
 ### 2. 啟動 tmux 驗證環境
 
 手動控制：

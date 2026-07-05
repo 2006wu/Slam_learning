@@ -15,6 +15,7 @@
 - global map builder
 - loop closure candidate search
 - loop closure candidate validation
+- local loop-closure transform refinement
 - iterative pose graph optimization
 
 ## 架構總覽
@@ -82,8 +83,9 @@ active submap 會持續累積 scan。當 keyframe 數量達到門檻後：
 1. 目前 active submap 轉成 frozen submap
 2. PoseGraph 建立新的 node 與 sequential edge
 3. 對新的 active submap 執行 loop closure candidate search
-4. 用 active submap 與 frozen submap 的重疊程度做 validation
-5. 將 accepted loop closure 加入 pose graph，並執行 node pose optimization
+4. 在 coarse candidate 周圍做局部搜尋，得到較佳的 loop-closure relative transform
+5. 用 refined transform 的重疊程度做 validation
+6. 將 accepted loop closure 加入 pose graph，並執行 node pose optimization
 
 ### 4. 地圖更新
 
@@ -149,13 +151,13 @@ active submap 會持續累積 scan。當 keyframe 數量達到門檻後：
 - pose-graph-aware global map composition
 - loop closure candidate search
 - loop closure candidate validation
+- local loop-closure transform refinement
 - iterative pose graph optimization
 - ROS 2 map / pose / TF 輸出
 
 尚未具備：
 
 - global relocalization
-- richer loop-closure relative-pose estimation beyond the current candidate geometry
 - optimized submap re-integration with stronger backend constraints / robust loss
 
 ## 下一步建議
@@ -164,11 +166,11 @@ active submap 會持續累積 scan。當 keyframe 數量達到門檻後：
 
 建議順序：
 
-1. 強化 loop closure relative transform estimation，不只用目前 candidate 幾何
-2. 為 optimizer 補 robust loss / outlier suppression
-3. 讓 backend 輸出更明確的 optimization debug 指標
-4. 補 relocalization / failure recovery
-5. 做 bag-based tuning 與 drift / closure regression benchmark
+1. 為 optimizer 補 robust loss / outlier suppression
+2. 讓 backend 輸出更明確的 optimization debug 指標
+3. 補 relocalization / failure recovery
+4. 做 bag-based tuning 與 drift / closure regression benchmark
+5. 把 loop-closure refinement 從 map-overlap 搜尋提升到更穩定的 scan/submap registration
 
 ## 建置與測試
 
@@ -192,49 +194,38 @@ cd /Users/2006wu/Desktop/TurtleBot
 `./turtle enter` 會先確保 develop / VNC container 已啟動，並在進入 `turtlebot-develop`
 後自動載入 `/opt/ros/jazzy/setup.bash`。
 
-固定軌跡模式：
-
-```bash
-./turtle enter
-./test_launch.sh scripted
-```
-
-手動鍵盤模式：
-
-```bash
-./turtle enter
-./test_launch.sh manual
-```
-
 如果要關掉這兩個 container：
 
 ```bash
 ./turtle close
 ```
 
-這會在 `turtlebot-develop` container 內建立一個四窗 tmux session。
+這會在 `turtlebot-develop` container 內建立一個 dashboard 型 tmux session。
 
-四個 pane 的用途如下：
+dashboard window 的 pane 角色如下：
 
 - 左邊大窗
-  - 指令：`ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py`
-  - 目的：啟動 Gazebo、機器人、LiDAR、TF 與模擬時間，作為 SLAM 的資料來源
+  - 指令：`ros2 run my_slam session_log_viewer.py`
+  - 目的：集中顯示重要 session log，並用不同顏色區分 `my_slam` / `bag` / `control`
 - 右上
-  - 指令：`ros2 run turtlebot_keyboard keyboard_controller` 或 `ros2 run turtlebot_keyboard scripted_controller`
-  - 目的：手動控制或固定軌跡控制 TurtleBot 移動，產生可比較的 scan 與 odometry 變化
+  - 指令：`ros2 run my_slam session_status_panel.py`
+  - 目的：持續顯示 ROS / frontend / submap / loop closure 狀態
 - 右中
-  - 指令：`ros2 launch my_slam my_slam_launch.py`
-  - 目的：執行 frontend prediction、scan matching、map update，並發布 pose / map / debug topic
+  - 指令：已 source workspace 的互動 shell
+  - 目的：保留一個可直接查 topic、service、node 或手動執行指令的窗格
 - 右下
-  - 指令：`ros2 run my_slam frontend_debug_monitor.py`
-  - 目的：訂閱 `/my_slam/frontend_debug`，持續輸出 matcher 的統計結果，並自動寫入 CSV
+  - 指令：`ros2 run my_slam session_control_console.py`
+  - 目的：用數字選單控制 reset、manual teleop、scripted controller 與查詢目前可用功能
+
+真正執行中的 `ros2 launch turtlebot3_gazebo ...`、`ros2 launch my_slam ...`、`ros2 bag record ...`
+會在背景的 tmux runners window 內執行。
 
 整體資料流如下：
 
 ```text
 Gazebo
   -> /scan + TF
-Keyboard controller
+Control console
   -> robot motion
 my_slam
   -> frontend + mapping
@@ -242,18 +233,29 @@ my_slam
   -> /my_slam/matched_pose
   -> /my_slam/map
   -> /my_slam/frontend_debug
-frontend_debug_monitor
-  -> runtime statistics
-  -> CSV logging
+session_status_panel
+  -> runtime status
+session_log_viewer
+  -> colored important logs
 ```
 
-每次用 tmux 腳本啟動時，右下 pane 會自動把 frontend debug 存到：
+每次用 tmux 腳本啟動時，session 會自動把 frontend debug 存到：
 
 ```text
-/home/user/TurtleBot/logs/frontend_debug/<timestamp>_<mode>.csv
+/home/user/TurtleBot/logs/session_runs/<timestamp>/frontend_debug.csv
 ```
 
-如果要手動啟動，各窗等價指令如下。
+同一個 session 目錄下也會包含：
+
+```text
+logs/my_slam.log
+logs/gazebo.log
+logs/bag.log
+logs/control_console.log
+rosbag/
+```
+
+如果要手動啟動，核心等價指令如下。
 
 ```bash
 ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py

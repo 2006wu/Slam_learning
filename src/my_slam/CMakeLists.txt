@@ -127,6 +127,9 @@ install(
   PROGRAMS
     scripts/frontend_debug_monitor.py
     scripts/frontend_debug_report.py
+    scripts/session_control_console.py
+    scripts/session_log_viewer.py
+    scripts/session_status_panel.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

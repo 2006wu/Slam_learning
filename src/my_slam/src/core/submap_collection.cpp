@@ -352,7 +352,7 @@ void SubmapCollection::insertAcceptedLoopClosureEdges()
     pose_graph_.addLoopClosureEdge(PoseGraphEdge{
       validation.candidate.reference_submap_id,
       validation.candidate.query_submap_id,
-      validation.candidate.query_from_reference,
+      validation.refined_query_from_reference,
       true,
       loopClosureEdgeInformation(validation)});
   }

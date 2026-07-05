@@ -22,9 +22,14 @@ ros2 run turtlebot_keyboard scripted_controller
 
 ```bash
 ./turtle enter
-./test_launch.sh manual
-./test_launch.sh scripted
+./test_launch.sh
 ```
+
+新的 tmux workflow 不再用 `test_launch.sh manual` / `scripted` 當入口。
+改成在右下 `session_control_console` pane 中用數字選單選：
+
+- `2 -> 1` 進入 manual teleop
+- `2 -> 2` 啟動 scripted controller
 
 Controls:
 

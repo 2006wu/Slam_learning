@@ -69,34 +69,36 @@
 
 ### 2. 啟動 tmux 驗證環境
 
-手動控制：
-
 ```bash
-./test_launch.sh manual
+./test_launch.sh
 ```
 
-固定軌跡：
+tmux 目前會開一個 dashboard window：
 
-```bash
-./test_launch.sh scripted
-```
+- 左邊大窗：彩色 log viewer，只顯示重要 session log
+- 右上：system status panel，顯示 ROS / frontend / submap / loop closure 狀態
+- 右中：互動 shell，方便手動下 `ros2` / `colcon` 指令
+- 右下：control console，用數字選單控制 reset、manual teleop、scripted controller 與查詢功能
 
-tmux 會開四個 pane：
-
-- 左邊：Gazebo 世界與 TurtleBot3 模擬
-- 右上：手動鍵盤控制或固定軌跡控制
-- 右中：`my_slam` 節點
-- 右下：`frontend_debug_monitor`，同時輸出統計與自動存 CSV
+實際的 Gazebo / `my_slam` / rosbag 會在背景的 tmux runners window 裡執行，主畫面只保留觀察與控制。
 
 ### 3. 自動記錄 debug 資料
 
 每次用 `test_launch.sh` 啟動時，系統會自動把 frontend debug 存到：
 
 ```text
-/home/user/TurtleBot/logs/frontend_debug/<timestamp>_<mode>.csv
+/home/user/TurtleBot/logs/session_runs/<timestamp>/frontend_debug.csv
 ```
 
-這些 CSV 可用來做 matcher 參數比較與 regression analysis。
+同一個 session 目錄下也會包含：
+
+- `logs/my_slam.log`
+- `logs/gazebo.log`
+- `logs/bag.log`
+- `logs/control_console.log`
+- `rosbag/`
+
+這些資料可用來做 matcher 參數比較、session 回放與 regression analysis。
 
 ## 文件索引
 

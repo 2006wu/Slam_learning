@@ -131,7 +131,15 @@ public:
             static_cast<std::size_t>(checkedPositiveInt(
               declare_parameter<std::int64_t>(
                 "frontend.submaps.loop_closure.validation_cell_stride", 2),
-              "frontend.submaps.loop_closure.validation_cell_stride"))}}});
+              "frontend.submaps.loop_closure.validation_cell_stride")),
+            declare_parameter<double>(
+              "frontend.submaps.loop_closure.refinement_linear_search_window", 0.15),
+            declare_parameter<double>(
+              "frontend.submaps.loop_closure.refinement_angular_search_window", 0.10),
+            declare_parameter<double>(
+              "frontend.submaps.loop_closure.refinement_linear_step", 0.05),
+            declare_parameter<double>(
+              "frontend.submaps.loop_closure.refinement_angular_step", 0.05)}}});
 
     map_publisher_ = create_publisher<nav_msgs::msg::OccupancyGrid>(
       map_topic_, rclcpp::QoS(1).reliable().transient_local());

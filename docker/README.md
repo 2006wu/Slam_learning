@@ -72,17 +72,19 @@ ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py
 
 ```bash
 ./turtle enter
-./test_launch.sh manual
-```
-
-或：
-
-```bash
-./turtle enter
-./test_launch.sh scripted
+./test_launch.sh
 ```
 
 這樣 Docker / container 邊界與 tmux / ROS runtime 邊界是分開的。
+
+`./test_launch.sh` 會建立一個 dashboard：
+
+- 左邊大窗：彩色 log viewer
+- 右上：system status panel
+- 右中：互動 shell
+- 右下：control console
+
+實際的 Gazebo / `my_slam` / rosbag 會在背景 tmux runners window 中執行。
 
 如果要把兩個 container 關掉，可在專案根目錄執行：
 

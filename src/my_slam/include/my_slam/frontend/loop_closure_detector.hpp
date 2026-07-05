@@ -24,6 +24,10 @@ struct LoopClosureSearchConfig
   double minimum_validation_score{0.55};
   std::size_t minimum_validation_points{20U};
   std::size_t validation_cell_stride{2U};
+  double refinement_linear_search_window{0.15};
+  double refinement_angular_search_window{0.10};
+  double refinement_linear_step{0.05};
+  double refinement_angular_step{0.05};
 };
 
 struct LoopClosureCandidate
@@ -37,6 +41,7 @@ struct LoopClosureCandidate
 struct LoopClosureValidation
 {
   LoopClosureCandidate candidate;
+  SE2 refined_query_from_reference;
   double score;
   std::size_t overlapping_cells;
   bool accepted;

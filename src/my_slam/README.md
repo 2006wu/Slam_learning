@@ -1,12 +1,21 @@
 # my_slam core
 
-`my_slam` 目前是一個 2D LiDAR local SLAM frontend，核心流程是：
+`my_slam` 目前是一個 2D LiDAR local SLAM frontend，已經開始往 submap + backend 架構重構。核心流程是：
 
 1. 用 odometry/TF 預測相鄰 scan 之間的位姿變化
-2. 用局部 scan-to-map correlative matching 修正 pose
-3. 用修正後的 pose 更新 occupancy grid
+2. 用 active submap 上的局部 scan-to-map correlative matching 修正 pose
+3. 用修正後的 pose 更新 active submap
+4. 把 frozen submaps 與 pose graph node pose 組成 global map
 
-它目前不是完整 SLAM backend，還沒有 loop closure、pose graph 或全域最佳化。
+它目前還不是完整 SLAM backend，但已經有：
+
+- active / frozen submap 分層
+- pose graph skeleton
+- weighted pose graph edges
+- global map builder
+- loop closure candidate search
+- loop closure candidate validation
+- iterative pose graph optimization
 
 ## 架構總覽
 
@@ -15,12 +24,17 @@
   -> LaserScanConverter
   -> Frontend::process(scan, odom_from_laser)
        -> odometry prediction
-       -> correlative scan matching
+       -> correlative scan matching against active submap
        -> pose selection
-       -> SlamSystem::addScanAtPose(scan, selected_pose)
-            -> ScanInserter
-            -> RayCaster
-            -> OccupancyGrid
+       -> ActiveSubmap::addScan(scan, selected_pose)
+       -> SubmapCollection
+            -> ActiveSubmap
+            -> FrozenSubmaps
+            -> PoseGraph
+            -> LoopClosureDetector
+            -> LoopClosureValidator
+            -> PoseGraphOptimizer
+       -> GlobalMapBuilder
   -> /my_slam/pose
   -> /my_slam/matched_pose
   -> TF(map -> odom)
@@ -41,7 +55,7 @@
 `Frontend::process()` 做三件事：
 
 1. 用前後兩次 odometry 的相對運動產生 `predicted_pose`
-2. bootstrap 後執行 `CorrelativeMatcher::match()`
+2. active submap bootstrap 後執行 `CorrelativeMatcher::match()`
 3. 在 `predicted_pose` 和 `match.pose` 之間選出 `selected_pose`
 
 原則是：
@@ -49,8 +63,29 @@
 - odometry 負責短期連續運動
 - scan matching 負責局部漂移修正
 - matcher rejected 時回退到 prediction
+- matcher 現在只依賴 active submap，不再依賴全域累積 map
 
-### 3. 地圖更新
+### 3. Submap 流程
+
+目前的 frontend/backend 資料流是：
+
+```text
+Frontend
+  -> ActiveSubmap
+  -> FrozenSubmaps
+  -> PoseGraph
+  -> GlobalMapBuilder
+```
+
+active submap 會持續累積 scan。當 keyframe 數量達到門檻後：
+
+1. 目前 active submap 轉成 frozen submap
+2. PoseGraph 建立新的 node 與 sequential edge
+3. 對新的 active submap 執行 loop closure candidate search
+4. 用 active submap 與 frozen submap 的重疊程度做 validation
+5. 將 accepted loop closure 加入 pose graph，並執行 node pose optimization
+
+### 4. 地圖更新
 
 `SlamSystem::addScanAtPose()` 先檢查：
 
@@ -88,7 +123,14 @@
 - `matching/correlative_matcher.*`
 - `frontend/frontend.*`
 
-### Layer 4: ROS 整合與輸出
+### Layer 4: Submap / Backend Skeleton
+
+- `frontend/submap_collection.*`
+- `frontend/loop_closure_detector.*`
+- `frontend/pose_graph_optimizer.*`
+- `frontend/global_map_builder.*`
+
+### Layer 5: ROS 整合與輸出
 
 - `src/ros/slam_node.cpp`
 
@@ -101,35 +143,32 @@
 已具備：
 
 - odometry-predicted local frontend
-- local scan-to-map correction
-- occupancy grid mapping
+- active-submap scan-to-map correction
+- active/frozen submap split
+- pose graph node + weighted sequential / loop-closure edges
+- pose-graph-aware global map composition
+- loop closure candidate search
+- loop closure candidate validation
+- iterative pose graph optimization
 - ROS 2 map / pose / TF 輸出
 
 尚未具備：
 
-- loop closure
-- pose graph optimization
-- submap management
 - global relocalization
+- richer loop-closure relative-pose estimation beyond the current candidate geometry
+- optimized submap re-integration with stronger backend constraints / robust loss
 
 ## 下一步建議
 
-現在比較合理的下一步不是直接做 `submap + pose graph`，而是先把目前 frontend 變成可重現、可比較、可調參。
+現在比較合理的下一步是把 backend skeleton 往真正可優化的 pose graph 推進。
 
 建議順序：
 
-1. 建立固定 replay / bag 測試流程
-2. 用 `/my_slam/frontend_debug` 和 monitor 觀察 acceptance rate、score、correction
-3. 系統化調整 matcher 與 map update 參數
-4. 補 frontier cases 與 regression tests
-
-等 frontend 在固定資料上表現穩定之後，再進到下一階段：
-
-1. 把前端輸出改成 `submap` 累積
-2. 為每個 submap 建立節點與相對約束
-3. 加入 loop closure 候選搜尋
-4. 做 pose graph optimization
-5. 把最佳化後的 submap 融合成全域地圖
+1. 強化 loop closure relative transform estimation，不只用目前 candidate 幾何
+2. 為 optimizer 補 robust loss / outlier suppression
+3. 讓 backend 輸出更明確的 optimization debug 指標
+4. 補 relocalization / failure recovery
+5. 做 bag-based tuning 與 drift / closure regression benchmark
 
 ## 建置與測試
 

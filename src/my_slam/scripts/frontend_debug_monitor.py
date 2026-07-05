@@ -22,6 +22,14 @@ class FrontendDebugMonitor(Node):
         self._matcher_run_count = 0
         self._keyframe_created_count = 0
         self._latest_keyframe_count = 0
+        self._latest_active_submap_id = 0
+        self._latest_submap_count = 0
+        self._latest_frozen_submap_count = 0
+        self._latest_pose_graph_node_count = 0
+        self._latest_pose_graph_edge_count = 0
+        self._latest_loop_closure_candidate_count = 0
+        self._latest_loop_closure_validation_count = 0
+        self._latest_accepted_loop_closure_count = 0
         self._translation_correction_sum = 0.0
         self._angular_correction_sum = 0.0
         self._score_sum = 0.0
@@ -48,6 +56,14 @@ class FrontendDebugMonitor(Node):
         self._translation_correction_sum += message.correction_translation
         self._angular_correction_sum += message.correction_theta
         self._latest_keyframe_count = message.keyframe_count
+        self._latest_active_submap_id = message.active_submap_id
+        self._latest_submap_count = message.submap_count
+        self._latest_frozen_submap_count = message.frozen_submap_count
+        self._latest_pose_graph_node_count = message.pose_graph_node_count
+        self._latest_pose_graph_edge_count = message.pose_graph_edge_count
+        self._latest_loop_closure_candidate_count = message.loop_closure_candidate_count
+        self._latest_loop_closure_validation_count = message.loop_closure_validation_count
+        self._latest_accepted_loop_closure_count = message.accepted_loop_closures
 
         if message.keyframe_created:
             self._keyframe_created_count += 1
@@ -85,6 +101,14 @@ class FrontendDebugMonitor(Node):
                 'average_angular_correction': message.average_angular_correction,
                 'keyframe_created': int(message.keyframe_created),
                 'keyframe_count': message.keyframe_count,
+                'active_submap_id': message.active_submap_id,
+                'submap_count': message.submap_count,
+                'frozen_submap_count': message.frozen_submap_count,
+                'pose_graph_node_count': message.pose_graph_node_count,
+                'pose_graph_edge_count': message.pose_graph_edge_count,
+                'loop_closure_candidate_count': message.loop_closure_candidate_count,
+                'loop_closure_validation_count': message.loop_closure_validation_count,
+                'accepted_loop_closures': message.accepted_loop_closures,
                 'rejected_matches': message.rejected_matches,
                 'tf_skips': message.tf_skips,
                 'invalid_skips': message.invalid_skips,
@@ -110,7 +134,9 @@ class FrontendDebugMonitor(Node):
         self.get_logger().info(
             'messages=%d matcher_runs=%d accepted=%d rejected=%d '
             'acceptance_rate=%.1f%% avg_score=%.3f avg_translation=%.3fm '
-            'avg_theta=%.2fdeg keyframes=%d latest_keyframe_count=%d' % (
+            'avg_theta=%.2fdeg keyframes=%d latest_keyframe_count=%d '
+            'submaps=%d frozen=%d active_submap=%d pose_graph=(%d,%d) '
+            'loop=(%d,%d,%d)' % (
                 self._message_count,
                 self._matcher_run_count,
                 self._accepted_count,
@@ -121,6 +147,14 @@ class FrontendDebugMonitor(Node):
                 average_theta_deg,
                 self._keyframe_created_count,
                 self._latest_keyframe_count,
+                self._latest_submap_count,
+                self._latest_frozen_submap_count,
+                self._latest_active_submap_id,
+                self._latest_pose_graph_node_count,
+                self._latest_pose_graph_edge_count,
+                self._latest_loop_closure_candidate_count,
+                self._latest_loop_closure_validation_count,
+                self._latest_accepted_loop_closure_count,
             )
         )
 
@@ -153,6 +187,14 @@ class FrontendDebugMonitor(Node):
                 'average_angular_correction',
                 'keyframe_created',
                 'keyframe_count',
+                'active_submap_id',
+                'submap_count',
+                'frozen_submap_count',
+                'pose_graph_node_count',
+                'pose_graph_edge_count',
+                'loop_closure_candidate_count',
+                'loop_closure_validation_count',
+                'accepted_loop_closures',
                 'rejected_matches',
                 'tf_skips',
                 'invalid_skips',

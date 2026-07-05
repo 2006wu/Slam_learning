@@ -106,7 +106,32 @@ public:
           "matcher.bootstrap_scans")),
         declare_parameter<bool>("matcher.apply_corrections", true),
         declare_parameter<double>("frontend.keyframe_translation_threshold", 0.50),
-        declare_parameter<double>("frontend.keyframe_rotation_threshold", 0.35)});
+        declare_parameter<double>("frontend.keyframe_rotation_threshold", 0.35),
+        {declare_parameter<bool>("frontend.submaps.enabled", true),
+          static_cast<std::size_t>(checkedPositiveInt(
+            declare_parameter<std::int64_t>("frontend.submaps.keyframes_per_submap", 8),
+            "frontend.submaps.keyframes_per_submap")),
+          {declare_parameter<bool>("frontend.submaps.loop_closure.enabled", true),
+            static_cast<std::size_t>(checkedPositiveInt(
+              declare_parameter<std::int64_t>(
+                "frontend.submaps.loop_closure.minimum_submap_index_gap", 3),
+              "frontend.submaps.loop_closure.minimum_submap_index_gap")),
+            declare_parameter<double>(
+              "frontend.submaps.loop_closure.maximum_candidate_distance", 2.5),
+            static_cast<std::size_t>(checkedPositiveInt(
+              declare_parameter<std::int64_t>(
+                "frontend.submaps.loop_closure.maximum_candidates", 3),
+              "frontend.submaps.loop_closure.maximum_candidates")),
+            declare_parameter<double>(
+              "frontend.submaps.loop_closure.minimum_validation_score", 0.55),
+            static_cast<std::size_t>(checkedPositiveInt(
+              declare_parameter<std::int64_t>(
+                "frontend.submaps.loop_closure.minimum_validation_points", 20),
+              "frontend.submaps.loop_closure.minimum_validation_points")),
+            static_cast<std::size_t>(checkedPositiveInt(
+              declare_parameter<std::int64_t>(
+                "frontend.submaps.loop_closure.validation_cell_stride", 2),
+              "frontend.submaps.loop_closure.validation_cell_stride"))}}});
 
     map_publisher_ = create_publisher<nav_msgs::msg::OccupancyGrid>(
       map_topic_, rclcpp::QoS(1).reliable().transient_local());
@@ -196,7 +221,8 @@ private:
 
     FrontendResult result{
       odom_from_laser, odom_from_laser,
-      {odom_from_laser, 0.0, 0U, 0U, false}, false, false, false};
+      {odom_from_laser, 0.0, 0U, 0U, false}, false, false, false, 0U, 0U, 0U, 0U, 0U, 0U,
+      0U, 0U};
     try {
       result = frontend_->process(scan, odom_from_laser);
     } catch (const std::exception & error) {
@@ -223,7 +249,8 @@ private:
         get_logger(), *get_clock(), 2000,
         "Frontend: %s score=%.3f support=%zu correction=(%.3f, %.3f, %.3f) "
         "acceptance_rate=%.1f%% avg_correction=%.3f keyframes=%zu latest=%s "
-        "skips(tf=%zu invalid=%zu) "
+        "submaps=%zu frozen=%zu active_submap=%zu pose_graph=(nodes=%zu edges=%zu) "
+        "loop=(candidates=%zu validated=%zu accepted=%zu) skips(tf=%zu invalid=%zu) "
         "latest_tf_fallbacks=%zu",
         result.used_match ? "MATCH" : "PREDICT",
         result.match.score, result.match.valid_points,
@@ -236,6 +263,14 @@ private:
         static_cast<double>(processed_scan_count_),
         frontend_->keyframeCount(),
         result.keyframe_created ? "NEW" : "HOLD",
+        frontend_->submapCount(),
+        result.frozen_submap_count,
+        result.active_submap_id,
+        result.pose_graph_node_count,
+        result.pose_graph_edge_count,
+        result.loop_closure_candidate_count,
+        result.loop_closure_validation_count,
+        result.accepted_loop_closure_count,
         tf_skip_count_, invalid_scan_skip_count_, latest_tf_fallback_count_);
     }
   }
@@ -299,6 +334,17 @@ private:
       accumulated_angular_correction_ / static_cast<double>(processed_scan_count_);
     message.keyframe_created = result.keyframe_created;
     message.keyframe_count = static_cast<std::uint32_t>(frontend_->keyframeCount());
+    message.active_submap_id = static_cast<std::uint32_t>(result.active_submap_id);
+    message.submap_count = static_cast<std::uint32_t>(result.submap_count);
+    message.frozen_submap_count = static_cast<std::uint32_t>(result.frozen_submap_count);
+    message.pose_graph_node_count = static_cast<std::uint32_t>(result.pose_graph_node_count);
+    message.pose_graph_edge_count = static_cast<std::uint32_t>(result.pose_graph_edge_count);
+    message.loop_closure_candidate_count =
+      static_cast<std::uint32_t>(result.loop_closure_candidate_count);
+    message.loop_closure_validation_count =
+      static_cast<std::uint32_t>(result.loop_closure_validation_count);
+    message.accepted_loop_closures =
+      static_cast<std::uint32_t>(result.accepted_loop_closure_count);
     message.rejected_matches = static_cast<std::uint32_t>(rejected_match_count_);
     message.tf_skips = static_cast<std::uint32_t>(tf_skip_count_);
     message.invalid_skips = static_cast<std::uint32_t>(invalid_scan_skip_count_);

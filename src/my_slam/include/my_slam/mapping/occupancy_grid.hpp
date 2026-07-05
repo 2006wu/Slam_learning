@@ -44,6 +44,13 @@ public:
   /// Convert a cell to the ROS OccupancyGrid convention: -1 unknown, otherwise 0..100.
   std::int8_t toOccupancyValue(int grid_x, int grid_y) const;
 
+  /// Add raw log-odds to one cell. Out-of-grid cells are ignored.
+  void accumulateLogOdds(int grid_x, int grid_y, double delta_log_odds);
+
+  /// Merge another grid with identical geometry into this grid by summing
+  /// observed-cell log-odds and preserving unknown cells.
+  void mergeFrom(const OccupancyGrid & other);
+
   const std::vector<double> & logOddsData() const;
 
 private:

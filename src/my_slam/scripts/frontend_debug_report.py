@@ -65,6 +65,17 @@ def summarize_csv(csv_path: Path) -> dict[str, float | int | str]:
         'acceptance_rate': acceptance_rate,
         'keyframes_created': len(keyframe_rows),
         'keyframe_count_final': int(parse_float(rows[-1]['keyframe_count'])),
+        'active_submap_id_final': int(parse_float(rows[-1]['active_submap_id'])),
+        'submap_count_final': int(parse_float(rows[-1]['submap_count'])),
+        'frozen_submap_count_final': int(parse_float(rows[-1]['frozen_submap_count'])),
+        'pose_graph_node_count_final': int(parse_float(rows[-1]['pose_graph_node_count'])),
+        'pose_graph_edge_count_final': int(parse_float(rows[-1]['pose_graph_edge_count'])),
+        'loop_closure_candidate_count_final': int(
+            parse_float(rows[-1]['loop_closure_candidate_count'])),
+        'loop_closure_validation_count_final': int(
+            parse_float(rows[-1]['loop_closure_validation_count'])),
+        'accepted_loop_closures_final': int(
+            parse_float(rows[-1]['accepted_loop_closures'])),
         'score_mean': statistics.fmean(scores) if scores else 0.0,
         'score_p50': percentile(scores, 0.50),
         'score_p95': percentile(scores, 0.95),
@@ -91,6 +102,14 @@ def print_summary(summary: dict[str, float | int | str]) -> None:
     print(f"  acceptance_rate:    {summary['acceptance_rate']:.1f}%")
     print(f"  keyframes_created:  {summary['keyframes_created']}")
     print(f"  keyframe_count:     {summary['keyframe_count_final']}")
+    print(f"  submap_count:       {summary['submap_count_final']}")
+    print(f"  frozen_submaps:     {summary['frozen_submap_count_final']}")
+    print(f"  active_submap_id:   {summary['active_submap_id_final']}")
+    print(f"  pose_graph_nodes:   {summary['pose_graph_node_count_final']}")
+    print(f"  pose_graph_edges:   {summary['pose_graph_edge_count_final']}")
+    print(f"  loop_candidates:    {summary['loop_closure_candidate_count_final']}")
+    print(f"  loop_validated:     {summary['loop_closure_validation_count_final']}")
+    print(f"  loop_accepted:      {summary['accepted_loop_closures_final']}")
     print(f"  score_mean:         {summary['score_mean']:.3f}")
     print(f"  score_p50:          {summary['score_p50']:.3f}")
     print(f"  score_p95:          {summary['score_p95']:.3f}")
@@ -113,6 +132,10 @@ def print_comparison(summaries: list[dict[str, float | int | str]]) -> None:
         'name',
         'acceptance_rate',
         'keyframe_count_final',
+        'submap_count_final',
+        'pose_graph_edge_count_final',
+        'loop_closure_candidate_count_final',
+        'accepted_loop_closures_final',
         'score_mean',
         'translation_mean',
         'theta_deg_mean',
@@ -126,6 +149,10 @@ def print_comparison(summaries: list[dict[str, float | int | str]]) -> None:
                 f"{str(summary['name']):>18}",
                 f"{summary['acceptance_rate']:>18.1f}",
                 f"{summary['keyframe_count_final']:>18}",
+                f"{summary['submap_count_final']:>18}",
+                f"{summary['pose_graph_edge_count_final']:>18}",
+                f"{summary['loop_closure_candidate_count_final']:>18}",
+                f"{summary['accepted_loop_closures_final']:>18}",
                 f"{summary['score_mean']:>18.3f}",
                 f"{summary['translation_mean']:>18.4f}",
                 f"{summary['theta_deg_mean']:>18.3f}",

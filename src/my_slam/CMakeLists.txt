@@ -27,12 +27,16 @@ rosidl_generate_interfaces(${PROJECT_NAME}
 add_library(my_slam_core
   src/core/correlative_matcher.cpp
   src/core/frontend.cpp
+  src/core/global_map_builder.cpp
   src/core/laser_scan.cpp
+  src/core/loop_closure_detector.cpp
   src/core/occupancy_grid.cpp
+  src/core/pose_graph_optimizer.cpp
   src/core/ray_caster.cpp
   src/core/scan_inserter.cpp
   src/core/se2.cpp
   src/core/slam_system.cpp
+  src/core/submap_collection.cpp
 )
 
 target_compile_features(my_slam_core PUBLIC cxx_std_17)
@@ -85,6 +89,21 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_frontend test/test_frontend.cpp)
   target_link_libraries(test_frontend my_slam_core)
+
+  ament_add_gtest(test_submap_collection test/test_submap_collection.cpp)
+  target_link_libraries(test_submap_collection my_slam_core)
+
+  ament_add_gtest(test_global_map_builder test/test_global_map_builder.cpp)
+  target_link_libraries(test_global_map_builder my_slam_core)
+
+  ament_add_gtest(test_loop_closure_detector test/test_loop_closure_detector.cpp)
+  target_link_libraries(test_loop_closure_detector my_slam_core)
+
+  ament_add_gtest(test_loop_closure_validator test/test_loop_closure_validator.cpp)
+  target_link_libraries(test_loop_closure_validator my_slam_core)
+
+  ament_add_gtest(test_pose_graph_optimizer test/test_pose_graph_optimizer.cpp)
+  target_link_libraries(test_pose_graph_optimizer my_slam_core)
 endif()
 
 install(

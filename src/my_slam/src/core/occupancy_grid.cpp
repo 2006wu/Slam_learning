@@ -144,6 +144,38 @@ std::int8_t OccupancyGrid::toOccupancyValue(int grid_x, int grid_y) const
   return static_cast<std::int8_t>(std::lround(100.0 * probability(grid_x, grid_y)));
 }
 
+void OccupancyGrid::accumulateLogOdds(int grid_x, int grid_y, double delta_log_odds)
+{
+  if (!isInside(grid_x, grid_y) || !std::isfinite(delta_log_odds)) {
+    return;
+  }
+
+  const std::size_t cell_index = static_cast<std::size_t>(index(grid_x, grid_y));
+  log_odds_[cell_index] += delta_log_odds;
+  observed_[cell_index] = 1U;
+  clampCell(grid_x, grid_y);
+}
+
+void OccupancyGrid::mergeFrom(const OccupancyGrid & other)
+{
+  if (
+    width_ != other.width_ || height_ != other.height_ ||
+    resolution_ != other.resolution_ ||
+    origin_x_ != other.origin_x_ || origin_y_ != other.origin_y_)
+  {
+    throw std::invalid_argument("occupancy grids must share geometry before merging");
+  }
+
+  for (std::size_t index = 0; index < log_odds_.size(); ++index) {
+    if (other.observed_[index] == 0U) {
+      continue;
+    }
+    const int grid_x = static_cast<int>(index % static_cast<std::size_t>(width_));
+    const int grid_y = static_cast<int>(index / static_cast<std::size_t>(width_));
+    accumulateLogOdds(grid_x, grid_y, other.log_odds_[index]);
+  }
+}
+
 const std::vector<double> & OccupancyGrid::logOddsData() const
 {
   return log_odds_;

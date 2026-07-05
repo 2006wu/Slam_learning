@@ -25,7 +25,9 @@ my_slam::LaserScan landmarkScan(double timestamp)
     }};
 }
 
-my_slam::FrontendConfig frontendConfig(bool apply_corrections = true)
+my_slam::FrontendConfig frontendConfig(
+  bool apply_corrections = true,
+  std::size_t keyframes_per_submap = 2U)
 {
   return {
     {200, 200, 0.05, -5.0, -5.0},
@@ -33,7 +35,8 @@ my_slam::FrontendConfig frontendConfig(bool apply_corrections = true)
     1U,
     apply_corrections,
     0.50,
-    0.35};
+    0.35,
+    {true, keyframes_per_submap}};
 }
 
 void expectPoseNear(
@@ -64,6 +67,16 @@ TEST(Frontend, FirstScanInitializesMapFrameFromOdometry)
   expectPoseNear(frontend.currentPose().value(), odom_pose, kTolerance);
   EXPECT_EQ(frontend.processedScanCount(), 1U);
   EXPECT_EQ(frontend.keyframeCount(), 1U);
+  EXPECT_EQ(frontend.submapCount(), 1U);
+  EXPECT_EQ(frontend.frozenSubmapCount(), 0U);
+  EXPECT_EQ(result.active_submap_id, 0U);
+  EXPECT_EQ(result.submap_count, 1U);
+  EXPECT_EQ(result.frozen_submap_count, 0U);
+  EXPECT_EQ(result.pose_graph_node_count, 1U);
+  EXPECT_EQ(result.pose_graph_edge_count, 0U);
+  EXPECT_EQ(result.loop_closure_candidate_count, 0U);
+  EXPECT_EQ(result.loop_closure_validation_count, 0U);
+  EXPECT_EQ(result.accepted_loop_closure_count, 0U);
 }
 
 TEST(Frontend, AppliesOdometryDeltaInPreviousLaserFrame)
@@ -82,6 +95,12 @@ TEST(Frontend, AppliesOdometryDeltaInPreviousLaserFrame)
   EXPECT_FALSE(result.match.accepted);
   EXPECT_FALSE(result.used_match);
   EXPECT_TRUE(result.keyframe_created);
+  EXPECT_EQ(result.active_submap_id, 0U);
+  EXPECT_EQ(result.submap_count, 1U);
+  EXPECT_EQ(result.frozen_submap_count, 0U);
+  EXPECT_EQ(result.loop_closure_candidate_count, 0U);
+  EXPECT_EQ(result.loop_closure_validation_count, 0U);
+  EXPECT_EQ(result.accepted_loop_closure_count, 0U);
   expectPoseNear(result.predicted_pose, second_odom_pose, kTolerance);
   expectPoseNear(result.selected_pose, second_odom_pose, kTolerance);
 }
@@ -123,7 +142,7 @@ TEST(Frontend, ShadowModeReportsMatchWithoutApplyingIt)
 
 TEST(Frontend, CreatesNewKeyframeAfterLargeRotation)
 {
-  my_slam::Frontend frontend(frontendConfig());
+  my_slam::Frontend frontend(frontendConfig(true, 1U));
   const my_slam::SE2 first_pose(0.0, 0.0, 0.0);
   const my_slam::SE2 second_pose(0.0, 0.0, 0.40);
 
@@ -132,6 +151,41 @@ TEST(Frontend, CreatesNewKeyframeAfterLargeRotation)
 
   EXPECT_TRUE(result.keyframe_created);
   EXPECT_EQ(frontend.keyframeCount(), 2U);
+  EXPECT_EQ(frontend.submapCount(), 2U);
+  EXPECT_EQ(frontend.frozenSubmapCount(), 1U);
+  EXPECT_EQ(result.active_submap_id, 1U);
+  EXPECT_EQ(result.submap_count, 2U);
+  EXPECT_EQ(result.frozen_submap_count, 1U);
+  EXPECT_EQ(result.pose_graph_node_count, 2U);
+  EXPECT_EQ(result.pose_graph_edge_count, 1U);
+  EXPECT_EQ(result.loop_closure_candidate_count, 0U);
+  EXPECT_EQ(result.loop_closure_validation_count, 0U);
+  EXPECT_EQ(result.accepted_loop_closure_count, 0U);
+}
+
+TEST(Frontend, MatcherUsesActiveSubmapBootstrapInsteadOfGlobalHistory)
+{
+  my_slam::FrontendConfig config = frontendConfig();
+  config.bootstrap_scans = 2U;
+  config.submaps.keyframes_per_submap = 1U;
+  my_slam::Frontend frontend(config);
+
+  const my_slam::SE2 first_pose(0.0, 0.0, 0.0);
+  const my_slam::SE2 second_pose(0.0, 0.0, 0.40);
+  const my_slam::SE2 third_pose(0.1, 0.0, 0.40);
+
+  const auto first = frontend.process(landmarkScan(1.0), first_pose);
+  const auto second = frontend.process(landmarkScan(2.0), second_pose);
+  const auto third = frontend.process(landmarkScan(3.0), third_pose);
+
+  EXPECT_FALSE(first.matcher_ran);
+  EXPECT_FALSE(second.matcher_ran);
+  EXPECT_FALSE(third.matcher_ran);
+  EXPECT_EQ(third.active_submap_id, 1U);
+  EXPECT_EQ(third.submap_count, 2U);
+  EXPECT_EQ(third.loop_closure_candidate_count, 0U);
+  EXPECT_EQ(third.loop_closure_validation_count, 0U);
+  EXPECT_EQ(third.accepted_loop_closure_count, 0U);
 }
 
 }  // namespace

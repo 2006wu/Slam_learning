@@ -13,6 +13,17 @@ my_slam:
     frontend:
       keyframe_translation_threshold: 0.50
       keyframe_rotation_threshold: 0.35
+      submaps:
+        enabled: true
+        keyframes_per_submap: 8
+        loop_closure:
+          enabled: true
+          minimum_submap_index_gap: 3
+          maximum_candidate_distance: 2.5
+          maximum_candidates: 3
+          minimum_validation_score: 0.55
+          minimum_validation_points: 20
+          validation_cell_stride: 2
 
     matcher:
       bootstrap_scans: 10

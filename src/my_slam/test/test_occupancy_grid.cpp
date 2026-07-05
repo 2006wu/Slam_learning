@@ -76,6 +76,24 @@ TEST(OccupancyGrid, RepeatedUpdatesAreClamped)
   EXPECT_NEAR(grid.logOddsData().front(), -5.0, kTolerance);
 }
 
+TEST(OccupancyGrid, MergesObservedCellsFromAnotherGrid)
+{
+  my_slam::OccupancyGrid base(2, 2, 1.0, 0.0, 0.0);
+  my_slam::OccupancyGrid other(2, 2, 1.0, 0.0, 0.0);
+
+  base.updateOccupied(0, 0);
+  other.updateFree(0, 0);
+  other.updateOccupied(1, 1);
+
+  base.mergeFrom(other);
+
+  EXPECT_TRUE(base.isObserved(0, 0));
+  EXPECT_TRUE(base.isObserved(1, 1));
+  EXPECT_LT(base.probability(0, 0), 0.7);
+  EXPECT_GT(base.probability(0, 0), 0.5);
+  EXPECT_GT(base.probability(1, 1), 0.5);
+}
+
 TEST(OccupancyGrid, RejectsInvalidConfiguration)
 {
   EXPECT_THROW(my_slam::OccupancyGrid(0, 10, 0.1, 0.0, 0.0), std::invalid_argument);

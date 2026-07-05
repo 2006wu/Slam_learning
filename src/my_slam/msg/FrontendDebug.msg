@@ -21,6 +21,14 @@ float64 average_translation_correction
 float64 average_angular_correction
 bool keyframe_created
 uint32 keyframe_count
+uint32 active_submap_id
+uint32 submap_count
+uint32 frozen_submap_count
+uint32 pose_graph_node_count
+uint32 pose_graph_edge_count
+uint32 loop_closure_candidate_count
+uint32 loop_closure_validation_count
+uint32 accepted_loop_closures
 uint32 rejected_matches
 uint32 tf_skips
 uint32 invalid_skips

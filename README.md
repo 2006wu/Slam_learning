@@ -10,16 +10,15 @@
 
 目前以局部定位與建圖為主，並已加入 submap、回環偵測與 pose graph 最佳化的實驗性後端。[核心架構與測試方式](src/my_slam/README.md)有完整說明。
 
-## 專案分層
+## 專案架構
 
-- `docker/`
-  - Docker / VNC / 開發環境使用方式
-- `docs/`
-  - 目前進度、roadmap、開發流程表
-- `src/my_slam/`
-  - SLAM 演算法與 ROS adapter
-- `src/turtlebot_keyboard/`
-  - 手動與固定軌跡控制工具
+| 位置 | 內容 |
+| --- | --- |
+| [my_slam core](src/my_slam/src/core/) | 位姿、scan matching、occupancy grid、submap、回環候選與 pose graph 最佳化。 |
+| [ROS 2 adapter](src/my_slam/src/ros/) | 接收雷射與 TF，發布位姿、地圖和除錯訊息。 |
+| [核心測試](src/my_slam/test/) | 可在純 C++ 環境或 ROS 2 工作區執行的測試。 |
+| [turtlebot_keyboard](src/turtlebot_keyboard/) · [maps](maps/) | 手動／固定軌跡控制及範例模擬地圖。 |
+| [Docker](docker/README.md) · [進度](docs/progress.md) | 開發環境、目前完成範圍與後續驗證。 |
 
 ## 系統架構
 

@@ -24,6 +24,11 @@ SHELL ["/bin/bash", "-c"]
 RUN apt-get update && apt-get install -y --no-install-recommends \
       build-essential \
       cmake \
+      nano \
+      tmux \
+      vim \
+      python3-pip \
+      eog \
       dbus-x11 \
       libeigen3-dev \
       locales \

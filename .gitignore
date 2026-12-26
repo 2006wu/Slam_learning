@@ -32,6 +32,7 @@
 build
 log
 install
+logs
 
 # Visual Studio Code files
 .vscode
@@ -53,10 +54,8 @@ sphinx_doc/_build
 cmake-build-debug/
 
 # doxygen docs
-doc/html/
-.DS_Store/nav2_log.txt
-nav2_log.txt
-
+doc/slam_notes.md
+.DS_Store
 
 # dock_pose records
 *.csv

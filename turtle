@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+CONTAINER_NAME="${CONTAINER_NAME:-turtlebot-develop}"
+VNC_CONTAINER_NAME="${VNC_CONTAINER_NAME:-turtlebot-vnc}"
+COMPOSE_FILE="${COMPOSE_FILE:-docker/docker-compose.yaml}"
+
+usage() {
+  cat <<'EOF'
+Usage:
+  ./turtle enter
+  ./turtle restart
+  ./turtle close
+EOF
+}
+
+container_running() {
+  local container_name="$1"
+  docker inspect -f '{{.State.Running}}' "${container_name}" 2>/dev/null | grep -qx 'true'
+}
+
+if [[ $# -ne 1 ]]; then
+  usage >&2
+  exit 1
+fi
+
+case "$1" in
+  enter)
+    if ! container_running "${CONTAINER_NAME}" || ! container_running "${VNC_CONTAINER_NAME}"; then
+      docker compose -f "${COMPOSE_FILE}" up -d turtlebot-vnc turtlebot-develop
+    fi
+    exec docker exec -it "${CONTAINER_NAME}" bash -lc 'source /opt/ros/jazzy/setup.bash && exec bash'
+    ;;
+  restart)
+    docker restart "${VNC_CONTAINER_NAME}" "${CONTAINER_NAME}"
+    ;;
+  close)
+    docker compose -f "${COMPOSE_FILE}" stop turtlebot-vnc turtlebot-develop
+    docker compose -f "${COMPOSE_FILE}" rm -f turtlebot-vnc turtlebot-develop
+    ;;
+  *)
+    usage >&2
+    exit 1
+    ;;
+esac

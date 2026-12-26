@@ -77,7 +77,6 @@ tmux 目前會開一個 dashboard window：
 
 - 左邊大窗：彩色 log viewer，只顯示重要 session log
 - 右上：system status panel，顯示 ROS / frontend / submap / loop closure 狀態
-- 右中：互動 shell，方便手動下 `ros2` / `colcon` 指令
 - 右下：control console，用數字選單控制 reset、manual teleop、scripted controller 與查詢功能
 
 實際的 Gazebo / `my_slam` / rosbag 會在背景的 tmux runners window 裡執行，主畫面只保留觀察與控制。
@@ -102,7 +101,7 @@ tmux 目前會開一個 dashboard window：
 
 ## 文件索引
 
-- Docker 環境：[docker/README.md](/Users/2006wu/Desktop/TurtleBot/docker/README.md)
-- 進度與規劃：[docs/progress.md](/Users/2006wu/Desktop/TurtleBot/docs/progress.md)
-- `my_slam` 演算法說明：[src/my_slam/README.md](/Users/2006wu/Desktop/TurtleBot/src/my_slam/README.md)
-- `turtlebot_keyboard` 說明：[src/turtlebot_keyboard/README.md](/Users/2006wu/Desktop/TurtleBot/src/turtlebot_keyboard/README.md)
+- Docker 環境：[docker/README.md](docker/README.md)
+- 進度與規劃：[docs/progress.md](docs/progress.md)
+- `my_slam` 演算法說明：[src/my_slam/README.md](src/my_slam/README.md)
+- `turtlebot_keyboard` 說明：[src/turtlebot_keyboard/README.md](src/turtlebot_keyboard/README.md)

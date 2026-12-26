@@ -1,7 +1,7 @@
 # Docker Environment
 
-這份文件只負責說明 Docker / VNC / 開發 container 的使用方式。  
-專案總覽請看根目錄 [README.md](/Users/2006wu/Desktop/TurtleBot/README.md)。
+這份文件只負責說明 Docker / VNC / 開發 container 的使用方式。
+專案總覽請看根目錄 [README.md](../README.md)。
 
 ## 環境內容
 
@@ -81,7 +81,6 @@ ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py
 
 - 左邊大窗：彩色 log viewer
 - 右上：system status panel
-- 右中：互動 shell
 - 右下：control console
 
 實際的 Gazebo / `my_slam` / rosbag 會在背景 tmux runners window 中執行。

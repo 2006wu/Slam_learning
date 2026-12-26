@@ -17,16 +17,23 @@ cd "${WORKSPACE_DIR}"
 source_cmd='source /opt/ros/jazzy/setup.bash && source install/setup.bash'
 
 run_tmux_session() {
-  local run_timestamp run_dir control_state_path log_dir bag_dir bag_log artifact_note
+  if tmux has-session -t "${SESSION_NAME}" 2>/dev/null; then
+    tmux attach-session -t "${SESSION_NAME}"
+    return
+  fi
+
+  local run_root run_timestamp run_dir control_state_path log_dir bag_dir bag_log artifact_note
+  run_root="${WORKSPACE_DIR}/logs/session_runs"
   run_timestamp="$(date +%Y%m%d_%H%M%S)"
-  run_dir="${WORKSPACE_DIR}/logs/session_runs/${run_timestamp}"
+  mkdir -p "${run_root}"
+  run_dir="$(mktemp -d "${run_root}/${run_timestamp}.XXXXXX")"
   log_dir="${run_dir}/logs"
   bag_dir="${run_dir}/rosbag"
   bag_log="${log_dir}/bag.log"
   control_state_path="${run_dir}/control_state.json"
   artifact_note="${run_dir}/README.txt"
 
-  mkdir -p "${log_dir}" "${bag_dir}"
+  mkdir -p "${log_dir}"
   cat > "${artifact_note}" <<EOF
 run_dir=${run_dir}
 log_dir=${log_dir}
@@ -34,11 +41,6 @@ bag_dir=${bag_dir}
 control_state_path=${control_state_path}
 frontend_csv=${run_dir}/frontend_debug.csv
 EOF
-
-  if tmux has-session -t "${SESSION_NAME}" 2>/dev/null; then
-    tmux attach-session -t "${SESSION_NAME}"
-    return
-  fi
 
   tmux new-session -d -s "${SESSION_NAME}" -n "${DASHBOARD_WINDOW}" -c "${WORKSPACE_DIR}"
   tmux set-hook -t "${SESSION_NAME}" client-detached "kill-session -t ${SESSION_NAME}"

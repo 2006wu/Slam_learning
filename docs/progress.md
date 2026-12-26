@@ -1,7 +1,7 @@
 # Progress And Roadmap
 
-這份文件記錄目前進度、開發邊界與後續規劃。  
-專案總覽與使用方式請看根目錄 [README.md](/Users/2006wu/Desktop/TurtleBot/README.md)。
+這份文件記錄目前進度、開發邊界與後續規劃。
+專案總覽與使用方式請看根目錄 [README.md](../README.md)。
 
 ## Milestones
 

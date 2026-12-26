@@ -30,6 +30,10 @@ ctest --test-dir build/my_slam_core --output-on-failure
 
 ROS 2 工作區仍使用 `colcon build --packages-select my_slam` 和 `colcon test --packages-select my_slam`。兩種建置共用核心程式和測試原始檔。
 
+## 固定資料回放
+
+在已安裝 MCAP 儲存外掛的 ROS 2 Jazzy 工作區建置 `my_slam`，載入 `install/setup.bash` 後，從 repo 根目錄執行 `python3 scripts/check_replay.py`。腳本以固定的靜止雷射與 TF 資料產生暫存 rosbag，檢查回放能發布位姿和佔據地圖，而且位姿漂移不超過 0.05 公尺。這個案例驗證 ROS 資料接線與靜止回歸；回環和最佳化由獨立的核心測試覆蓋。
+
 ## 架構總覽
 
 ```text

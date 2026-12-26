@@ -18,6 +18,18 @@
 - local loop-closure transform refinement
 - iterative pose graph optimization
 
+## 執行核心測試
+
+純 C++ 核心可以在 ROS 環境之外建置。準備 C++17 編譯器、CMake、Eigen3 和 GoogleTest，從儲存庫根目錄執行：
+
+```bash
+cmake -S src/my_slam -B build/my_slam_core -DMY_SLAM_CORE_ONLY=ON
+cmake --build build/my_slam_core
+ctest --test-dir build/my_slam_core --output-on-failure
+```
+
+ROS 2 工作區仍使用 `colcon build --packages-select my_slam` 和 `colcon test --packages-select my_slam`。兩種建置共用核心程式和測試原始檔。
+
 ## 架構總覽
 
 ```text

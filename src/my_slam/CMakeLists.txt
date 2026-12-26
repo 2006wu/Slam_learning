@@ -1,28 +1,13 @@
 cmake_minimum_required(VERSION 3.8)
 project(my_slam)
 
-# This package builds a ROS-independent SLAM core first. ROS executables will be
-# added only after the core mapping pipeline has deterministic unit tests.
+option(MY_SLAM_CORE_ONLY "Build the SLAM library and its tests without ROS 2" OFF)
+
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-find_package(ament_cmake REQUIRED)
 find_package(Eigen3 REQUIRED)
-find_package(builtin_interfaces REQUIRED)
-find_package(geometry_msgs REQUIRED)
-find_package(nav_msgs REQUIRED)
-find_package(rclcpp REQUIRED)
-find_package(rclpy REQUIRED)
-find_package(rosidl_default_generators REQUIRED)
-find_package(sensor_msgs REQUIRED)
-find_package(tf2 REQUIRED)
-find_package(tf2_ros REQUIRED)
-
-rosidl_generate_interfaces(${PROJECT_NAME}
-  "msg/FrontendDebug.msg"
-  DEPENDENCIES builtin_interfaces
-)
 
 add_library(my_slam_core
   src/core/correlative_matcher.cpp
@@ -46,6 +31,51 @@ target_include_directories(my_slam_core PUBLIC
 )
 target_link_libraries(my_slam_core PUBLIC Eigen3::Eigen)
 
+set(core_tests
+  test_se2
+  test_laser_scan
+  test_occupancy_grid
+  test_ray_caster
+  test_scan_inserter
+  test_slam_system
+  test_correlative_matcher
+  test_frontend
+  test_submap_collection
+  test_global_map_builder
+  test_loop_closure_detector
+  test_loop_closure_validator
+  test_pose_graph_optimizer
+)
+
+if(MY_SLAM_CORE_ONLY)
+  include(CTest)
+  if(BUILD_TESTING)
+    find_package(GTest REQUIRED)
+    foreach(test_name IN LISTS core_tests)
+      add_executable(${test_name} test/${test_name}.cpp)
+      target_link_libraries(${test_name} PRIVATE my_slam_core GTest::Main)
+      add_test(NAME ${test_name} COMMAND ${test_name})
+    endforeach()
+  endif()
+  return()
+endif()
+
+find_package(ament_cmake REQUIRED)
+find_package(builtin_interfaces REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(rclpy REQUIRED)
+find_package(rosidl_default_generators REQUIRED)
+find_package(sensor_msgs REQUIRED)
+find_package(tf2 REQUIRED)
+find_package(tf2_ros REQUIRED)
+
+rosidl_generate_interfaces(${PROJECT_NAME}
+  "msg/FrontendDebug.msg"
+  DEPENDENCIES builtin_interfaces
+)
+
 # The executable contains message/TF conversion only. All mapping behaviour is
 # linked from the independently tested my_slam_core library.
 add_executable(slam_node src/ros/slam_node.cpp)
@@ -65,45 +95,10 @@ target_link_libraries(slam_node "${cpp_typesupport_target}")
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
-
-  ament_add_gtest(test_se2 test/test_se2.cpp)
-  target_link_libraries(test_se2 my_slam_core)
-
-  ament_add_gtest(test_laser_scan test/test_laser_scan.cpp)
-  target_link_libraries(test_laser_scan my_slam_core)
-
-  ament_add_gtest(test_occupancy_grid test/test_occupancy_grid.cpp)
-  target_link_libraries(test_occupancy_grid my_slam_core)
-
-  ament_add_gtest(test_ray_caster test/test_ray_caster.cpp)
-  target_link_libraries(test_ray_caster my_slam_core)
-
-  ament_add_gtest(test_scan_inserter test/test_scan_inserter.cpp)
-  target_link_libraries(test_scan_inserter my_slam_core)
-
-  ament_add_gtest(test_slam_system test/test_slam_system.cpp)
-  target_link_libraries(test_slam_system my_slam_core)
-
-  ament_add_gtest(test_correlative_matcher test/test_correlative_matcher.cpp)
-  target_link_libraries(test_correlative_matcher my_slam_core)
-
-  ament_add_gtest(test_frontend test/test_frontend.cpp)
-  target_link_libraries(test_frontend my_slam_core)
-
-  ament_add_gtest(test_submap_collection test/test_submap_collection.cpp)
-  target_link_libraries(test_submap_collection my_slam_core)
-
-  ament_add_gtest(test_global_map_builder test/test_global_map_builder.cpp)
-  target_link_libraries(test_global_map_builder my_slam_core)
-
-  ament_add_gtest(test_loop_closure_detector test/test_loop_closure_detector.cpp)
-  target_link_libraries(test_loop_closure_detector my_slam_core)
-
-  ament_add_gtest(test_loop_closure_validator test/test_loop_closure_validator.cpp)
-  target_link_libraries(test_loop_closure_validator my_slam_core)
-
-  ament_add_gtest(test_pose_graph_optimizer test/test_pose_graph_optimizer.cpp)
-  target_link_libraries(test_pose_graph_optimizer my_slam_core)
+  foreach(test_name IN LISTS core_tests)
+    ament_add_gtest(${test_name} test/${test_name}.cpp)
+    target_link_libraries(${test_name} my_slam_core)
+  endforeach()
 endif()
 
 install(

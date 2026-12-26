@@ -8,7 +8,7 @@
 2D LiDAR local SLAM frontend + occupancy grid mapper
 ```
 
-也就是說，現在已經有前端定位修正與建圖，但還沒有 loop closure、pose graph 或完整全域最佳化。
+目前以局部定位與建圖為主，並已加入 submap、回環偵測與 pose graph 最佳化的實驗性後端。[核心架構與測試方式](src/my_slam/README.md)有完整說明。
 
 ## 專案分層
 
